@@ -16,7 +16,7 @@ env:
 
 jobs:
   docker-build:
-    name: Build and push Docker image
+    name: ${{ github.event_name == 'pull_request' && 'Build Docker images' || 'Build and push Docker images' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -40,6 +40,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract base Docker metadata
+        id: meta-base
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/base
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=,format=long
+
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -49,12 +58,50 @@ jobs:
             type=raw,value=latest
             type=sha,prefix=,format=long
 
-      - name: Build and push Docker image
+      - name: Build base Docker image (PR check)
+        if: github.event_name == 'pull_request'
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          target: base
+          push: false
+          tags: ${{ steps.meta-base.outputs.tags }}
+          labels: ${{ steps.meta-base.outputs.labels }}
+          cache-from: type=gha,scope=base
+
+      - name: Build Docker image (PR check)
+        if: github.event_name == 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: |
+            type=gha,scope=base
+            type=gha,scope=docs
+
+      - name: Build and push base Docker image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: base
+          push: true
+          tags: ${{ steps.meta-base.outputs.tags }}
+          labels: ${{ steps.meta-base.outputs.labels }}
+          cache-from: type=gha,scope=base
+          cache-to: type=gha,mode=max,scope=base
+
+      - name: Build and push Docker image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=base
+            type=gha,scope=docs
+          cache-to: type=gha,mode=max,scope=docs

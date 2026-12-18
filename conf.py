@@ -16,8 +16,8 @@ from _ext import (  # noqa: E402
 # ---------------------------------------------------------
 
 project = "CURQ Documentation"
-copyright = "2026, CIT Services"
-author = "CIT Services"
+copyright = "2026, Onestein"
+author = "Onestein"
 
 version = "18.0"
 release = "18.0"

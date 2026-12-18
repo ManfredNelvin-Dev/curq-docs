@@ -1,9 +1,10 @@
 # ==============================================================================
-# CURQ Documentation - Production Container
-# Builds Sphinx documentation from curq-docs and serves via Nginx
+# CURQ Documentation - Base & Production Containers
+#   base:  Python + system dependencies + Sphinx requirements (for Runboat)
+#   final: Builds Sphinx documentation from curq-docs and serves via Nginx
 # ==============================================================================
 
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim AS base
 
 WORKDIR /app
 
@@ -11,6 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends make git && rm 
 
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
+
+FROM base AS builder
 
 COPY Makefile conf.py index.md module_registry.py /app/
 COPY .git /app/.git/

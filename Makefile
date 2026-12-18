@@ -16,7 +16,7 @@ ACTIVE_BRANCH       := $(shell git symbolic-ref --short -q HEAD 2>/dev/null || g
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
-.PHONY: help Makefile multiversion dutch-multiversion livehtml clean gettext update-po build-po dutch serve prod
+.PHONY: help Makefile multiversion dutch-multiversion livehtml clean gettext update-po build-po dutch serve prod runboat
 
 # Translation workflow
 LOCALE ?= nl
@@ -35,6 +35,12 @@ build-po:
 # Production build: compile translation catalogs, build multiversion EN + NL sites
 prod: build-po multiversion dutch-multiversion
 	@echo "[✓] Full production build completed successfully (EN + NL multi-version)."
+
+# Single-version EN + NL build for Runboat preview environments
+runboat: clean build-po
+	$(MAKE) html
+	$(MAKE) dutch
+	@echo "[✓] Runboat preview build completed at $(BUILDDIR)/html"
 
 # Build Dutch documentation (single-version for local preview; pass SPHINXOPTS="-a" after .mo changes)
 dutch:
